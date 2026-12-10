@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>xImJxstinn Viewer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://player.twitch.tv/js/embed/v1.js"></script>
+<style>
+:root{--bg:#0e0e10;--bg2:#18181b;--bg3:#1f1f23;--line:#2a2a2f;--txt:#efeff1;--mut:#adadb8;--acc:#9147ff;--acc2:#772ce8;--live:#eb0400;--chatw:380px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover{background:var(--acc2)}
+input,select{font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a3a40;border-radius:4px}
+#app{display:grid;grid-template-rows:46px 1fr;height:100%}
+header{display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}.logo span{color:var(--acc)}
+#addForm{display:flex;gap:6px}#addInput{width:240px}
+.sp{flex:1}
+#st{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:5px;white-space:nowrap}
+#st i{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block}#st.ok i{background:#00c853}
+#user{display:flex;align-items:center;gap:6px;color:var(--mut);white-space:nowrap}#user b{color:var(--txt)}
+#body{display:grid;grid-template-columns:210px 1fr 5px var(--chatw);min-height:0}
+aside{background:var(--bg2);border-right:1px solid var(--line);overflow:auto;padding:6px}
+aside h4{margin:10px 6px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.hint{color:var(--mut);font-size:12px;padding:4px 6px}
+.ch{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.ch:hover{background:var(--bg3)}.ch.act{background:#2b2141}
+.dot{width:8px;height:8px;border-radius:50%;background:#4a4a50;flex:none}.dot.on{background:var(--live)}
+.ch .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch .vw{color:var(--mut);font-size:11px}
+.ch button{padding:0 5px;font-size:11px;background:none;border-color:transparent;opacity:.75}
+.ch button:hover{border-color:var(--line);opacity:1}
+main{position:relative;min-width:0;min-height:0;padding:6px}
+#grid{display:grid;gap:6px;height:100%;grid-auto-rows:1fr}
+.tile{display:flex;flex-direction:column;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:0;min-width:0}
+.tile.focus{grid-column:span 2;grid-row:span 2}
+.tbar{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--bg2);font-size:12px;flex:none}
+.tbar .meta{color:var(--mut);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.tbar button{padding:0 6px}
+.tbar input[type=range]{width:80px;padding:0;accent-color:var(--acc)}
+.pl{flex:1;min-height:0}.pl iframe{width:100%;height:100%;border:0;display:block}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mut);gap:6px;text-align:center;padding:20px}
+#empty b{color:var(--txt);font-size:16px}
+#drag{cursor:col-resize;background:var(--line)}#drag:hover{background:var(--acc)}
+body.dragging .pl,body.dragging iframe{pointer-events:none}
+#chat{display:flex;flex-direction:column;background:var(--bg2);min-width:0;min-height:0}
+#tabs{display:flex;gap:2px;padding:6px 6px 0;overflow-x:auto;border-bottom:1px solid var(--line);flex:none}
+.tab{padding:5px 10px;border-radius:6px 6px 0 0;cursor:pointer;white-space:nowrap;color:var(--mut)}
+.tab:hover{color:var(--txt)}.tab.act{background:var(--bg);color:var(--txt)}
+.tab .tmute{margin-left:6px;font-size:11px;opacity:.6;cursor:pointer}.tab .tmute:hover{opacity:1}
+.tab .un{background:var(--acc);color:#fff;border-radius:8px;padding:0 5px;font-size:10px;margin-left:5px}
+#boxes{flex:1;position:relative;min-height:0;background:var(--bg)}
+.box{position:absolute;inset:0;overflow-y:auto;padding:4px 8px;display:none}
+.box.act{display:block}
+.box:not(.all) .chtag{display:none}
+.line{padding:2px 0;overflow-wrap:anywhere}
+.ts{color:#6b6b75;font-size:11px;margin-right:4px}
+body.noTs .ts{display:none}
+.chtag{color:var(--mut);font-size:11px;margin-right:4px;cursor:pointer}
+.chtag:hover{color:var(--acc)}
+.bdg{height:18px;vertical-align:middle;margin-right:3px}
+.bdl{display:inline-block;font-size:9px;font-weight:700;padding:0 3px;border-radius:3px;margin-right:3px;vertical-align:middle;color:#fff;line-height:15px}
+.un-name{font-weight:700;cursor:pointer}
+.em{height:28px;vertical-align:middle;margin:-5px 1px}
+.line.me .txt{font-style:italic}
+.line.del{opacity:.35;text-decoration:line-through}
+.line.hl{background:rgba(145,71,255,.2);border-left:3px solid var(--acc);padding-left:5px}
+.line.sys{color:var(--mut);font-style:italic}
+.line.notice{background:rgba(145,71,255,.12);border-left:3px solid var(--acc);padding:4px 6px;margin:3px 0;color:#d6c4ff}
+.line.notice .line{color:var(--txt)}
+.line a{color:#bf94ff}
+#newBtn{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:none;background:var(--acc);border:0;color:#fff;box-shadow:0 2px 10px #000a}
+#send{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);flex:none}
+#target{max-width:130px}#msg{flex:1;min-width:0}
+dialog{background:var(--bg2);color:var(--txt);border:1px solid var(--line);border-radius:10px;width:520px;max-width:92vw;padding:18px}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 10px}
+dialog label{display:block;margin:10px 0 4px;color:var(--mut)}
+dialog input[type=text]{width:100%}
+dialog ol{padding-left:18px;color:var(--mut);margin:8px 0}
+dialog code{background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--txt)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--acc);padding:8px 14px;border-radius:8px;display:none;z-index:9;box-shadow:0 4px 20px #000c}
+#plat{padding:6px 4px}
+.pf{font-size:10px;font-weight:800;width:13px;text-align:center;flex:none}
+.pf.twitch{color:#a970ff}.pf.yt{color:#ff3b3b}.pf.tt{color:#25f4ee}
+.plmsg{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut);text-align:center;padding:16px}
+.plmsg .small{font-size:11px}
+.pl iframe{background:#000}
+.box.frame{padding:0;overflow:hidden}.box.frame iframe{width:100%;height:100%;border:0;display:block}
+#upd{display:none;position:fixed;top:52px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 14px;border-radius:8px;z-index:8;box-shadow:0 4px 20px #000c;align-items:center;gap:10px}
+#upd button{background:#fff;color:var(--acc);border:0;font-weight:600}
+.ch button.pinned{opacity:1;color:#fff}
+.ch.pin .nm{font-weight:600}
+.tab .tpin{margin-right:4px;font-size:10px}
+#verLine{color:var(--mut);margin-top:12px;display:flex;gap:8px;align-items:center}
+#fileWarn{display:none;position:fixed;inset:0;background:var(--bg);z-index:10;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:15px}
+</style>
+</head>
+<body>
+<div id="fileWarn"><div><b>Bitte die App über „Start.vbs" öffnen.</b><br><br>Der Twitch-Player funktioniert nur über den lokalen Server (localhost), nicht als Datei direkt.</div></div>
+<div id="app">
+  <header>
+    <div class="logo">xImJxstinn <span>Viewer</span></div>
+    <form id="addForm"><select id="plat" title="Plattform"><option value="twitch">Twitch</option><option value="yt">YouTube</option><option value="tt">TikTok</option></select><input id="addInput" placeholder="Kanal oder Link (Twitch / YouTube / TikTok) …" autocomplete="off"><button class="pri">+ Hinzufügen</button></form>
+    <div class="sp"></div>
+    <div id="st"><i></i><span>Chat getrennt</span></div>
+    <div id="user"></div>
+    <button id="setBtn" title="Einstellungen">⚙</button>
+  </header>
+  <div id="body">
+    <aside>
+      <h4>Meine Kanäle</h4>
+      <div id="chList"></div>
+      <div id="folSec" style="display:none"><h4>Gefolgt &amp; live</h4><div id="folList"></div></div>
+    </aside>
+    <main>
+      <div id="grid"></div>
+      <div id="empty"><b>Noch kein Stream offen</b>Oben einen Kanal eintragen – Stream (mit Ton) und Chat öffnen sich automatisch.<br>Mit ■ / ▶ in der Liste links kannst du einen Kanal auch nur im Chat behalten.</div>
+    </main>
+    <div id="drag"></div>
+    <section id="chat">
+      <div id="tabs"></div>
+      <div id="boxes"><button id="newBtn">Neue Nachrichten ↓</button></div>
+      <div id="send">
+        <select id="target" title="Schreiben in"></select>
+        <input id="msg" maxlength="500" autocomplete="off">
+      </div>
+    </section>
+  </div>
+</div>
+
+<dialog id="setDlg">
+  <h3>Einstellungen</h3>
+  <div style="color:var(--mut)">Zuschauen und Chat lesen geht <b>ohne</b> Login. Zum <b>Schreiben</b>, für Live-Anzeige, Zuschauerzahlen und gefolgte Kanäle brauchst du einmalig eine Twitch-Client-ID:</div>
+  <ol>
+    <li><code>dev.twitch.tv/console/apps</code> öffnen → „Register Your Application"</li>
+    <li>Name: z. B. <code>xImJxstinn Viewer</code></li>
+    <li>OAuth Redirect URL: <code>http://localhost:17777</code></li>
+    <li>Kategorie: Application Integration, Client-Typ: <b>Public</b></li>
+    <li>Die angezeigte <b>Client-ID</b> hier einfügen und „Mit Twitch einloggen" drücken</li>
+  </ol>
+  <label>Twitch Client-ID</label>
+  <input type="text" id="cidInput" placeholder="z. B. abc123…">
+  <label><input type="checkbox" id="tsInput"> Uhrzeit vor Chatnachrichten anzeigen</label>
+  <div id="verLine">Version <b id="verNum">–</b> <span id="verInfo"></span><span class="sp"></span><button id="verCheck">Nach Updates suchen</button></div>
+  <div class="row">
+    <button id="setClose">Schließen</button>
+    <button class="pri" id="setSave">Speichern</button>
+  </div>
+</dialog>
+<div id="toast"></div>
+<div id="upd"><span id="updTxt"></span><button id="updBtn">Jetzt neu laden</button></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const MAX_LINES = 400;
+const DEF = {channels: [], clientId: '', token: '', login: '', userId: '', chatW: 380, ts: true, target: ''};
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('xv') || '{}')); } catch (e) { S = Object.assign({}, DEF); }
+const save = () => localStorage.setItem('xv', JSON.stringify(S));
+
+let live = {};              // name -> {viewers,title,game}
+const roomIds = {};         // name -> twitch id
+const players = {};         // name -> {player,tile}
+const boxes = {};           // tab -> element
+const unread = {};
+const userstate = {};
+const tpGlobal = new Map(); // 7TV/BTTV/FFZ global
+const tpCh = {};            // name -> Map
+let gBadges = {};
+const chBadges = {};
+let followed = [];
+let activeTab = 'all';
+
+/* ---------- Hilfsfunktionen ---------- */
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 4000);
+}
+const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'K' : String(n);
+const getCh = n => S.channels.find(c => c.name === n);
+const platOf = n => n.startsWith('yt:') ? 'yt' : n.startsWith('tt:') ? 'tt' : 'twitch';
+const label = n => platOf(n) === 'twitch' ? n : n.slice(3).replace(/^v=/, 'Video ').replace(/^(?!@|Video )/, platOf(n) === 'tt' ? '@' : '');
+const PF = {twitch: 'T', yt: '▶', tt: '♪'};
+const twitchNames = () => S.channels.filter(c => platOf(c.name) === 'twitch').map(c => c.name);
+function parseInput(v, plat) {
+  v = v.trim(); let m;
+  if ((m = v.match(/tiktok\.com\/@([\w.]+)/i))) return 'tt:' + m[1].toLowerCase();
+  if ((m = v.match(/(?:youtube\.com\/(?:watch\?v=|live\/)|youtu\.be\/)([\w-]{11})/i))) return 'yt:v=' + m[1];
+  if ((m = v.match(/youtube\.com\/(@[\w.-]+)/i))) return 'yt:' + m[1];
+  if ((m = v.match(/youtube\.com\/channel\/(UC[\w-]{22})/i))) return 'yt:' + m[1];
+  if (/twitch\.tv\//i.test(v)) return parseName(v);
+  if (plat === 'yt') { v = v.replace(/^@/, ''); if (/^UC[\w-]{22}$/.test(v)) return 'yt:' + v; return /^[\w.-]{3,30}$/.test(v) ? 'yt:@' + v : null; }
+  if (plat === 'tt') { v = v.replace(/^@/, '').toLowerCase(); return /^[\w.]{2,24}$/.test(v) ? 'tt:' + v : null; }
+  return parseName(v);
+}
+const ordered = () => S.channels.map((c, i) => [c, i]).sort((a, b) => ((b[0].pin ? 1 : 0) - (a[0].pin ? 1 : 0)) || (a[1] - b[1])).map(x => x[0]);
+function togglePin(n) {
+  const c = getCh(n); if (!c) return;
+  c.pin = !c.pin; save(); renderSide(); renderTabs(); fillTarget(); orderTiles();
+  toast(c.pin ? n + ' angepinnt' : n + ' losgelöst');
+}
+function orderTiles() {
+  ordered().forEach((c, i) => { if (players[c.name]) players[c.name].tile.style.order = i; });
+}
+function parseName(v) {
+  v = v.trim().toLowerCase();
+  const m = v.match(/twitch\.tv\/([a-z0-9_]+)/);
+  if (m) v = m[1];
+  v = v.replace(/^[@#]/, '');
+  return /^[a-z0-9_]{2,25}$/.test(v) ? v : null;
+}
+async function j(url, opt) {
+  try { const r = await fetch(url, opt); return r.ok ? await r.json() : null; } catch (e) { return null; }
+}
+function time(ts) {
+  const d = ts ? new Date(+ts) : new Date();
+  return d.toTimeString().slice(0, 5);
+}
+
+/* ---------- Namensfarben ---------- */
+const DEFC = ['#FF0000','#0000FF','#00FF00','#B22222','#FF7F50','#9ACD32','#FF4500','#2E8B57','#DAA520','#D2691E','#5F9EA0','#1E90FF','#FF69B4','#8A2BE2','#00FF7F'];
+function nameColor(c, user) {
+  if (!c) { let h = 0; for (const x of user || '') h = (h * 31 + x.charCodeAt(0)) | 0; c = DEFC[Math.abs(h) % DEFC.length]; }
+  let r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16);
+  const l = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (l < 120) {
+    const f = Math.min(0.75, (120 - l) / 255 * 1.8);
+    r = Math.round(r + (255 - r) * f); g = Math.round(g + (255 - g) * f); b = Math.round(b + (255 - b) * f);
+  }
+  return `rgb(${r},${g},${b})`;
+}
+
+/* ---------- Twitch API (nur mit Login) ---------- */
+const helixOk = () => !!(S.token && S.clientId);
+async function helix(p) {
+  if (!helixOk()) return null;
+  try {
+    const r = await fetch('https://api.twitch.tv/helix/' + p, {headers: {'Client-Id': S.clientId, 'Authorization': 'Bearer ' + S.token}});
+    if (r.status === 401) { toast('Login abgelaufen – bitte neu einloggen.'); logout(false); return null; }
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+function badgeMap(data) {
+  const o = {};
+  for (const s of data || []) { o[s.set_id] = {}; for (const v of s.versions) o[s.set_id][v.id] = v.image_url_1x; }
+  return o;
+}
+async function pollLive() {
+  if (!helixOk()) return;
+  const names = twitchNames();
+  const nl = {};
+  for (const k in live) if (k.includes(':')) nl[k] = live[k];
+  for (let i = 0; i < names.length; i += 100) {
+    const q = names.slice(i, i + 100).map(n => 'user_login=' + n).join('&');
+    const r = await helix('streams?first=100&' + q);
+    for (const s of (r && r.data) || []) nl[s.user_login] = {viewers: s.viewer_count, title: s.title, game: s.game_name};
+  }
+  live = nl;
+  const f = await helix('streams/followed?first=100&user_id=' + S.userId);
+  followed = (f && f.data) || [];
+  renderSide(); updateTileMeta();
+}
+
+/* ---------- Login ---------- */
+function login() {
+  if (!S.clientId) { openSettings(); toast('Zuerst die Client-ID eintragen.'); return; }
+  const st = Math.random().toString(36).slice(2);
+  sessionStorage.setItem('xv_state', st);
+  location.href = 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({
+    response_type: 'token', client_id: S.clientId, redirect_uri: location.origin,
+    scope: 'chat:read chat:edit user:read:follows', state: st, force_verify: 'true'
+  });
+}
+function logout(revoke) {
+  if (revoke && S.token && S.clientId) {
+    fetch('https://id.twitch.tv/oauth2/revoke', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({client_id: S.clientId, token: S.token})}).catch(() => {});
+  }
+  S.token = ''; S.login = ''; S.userId = ''; save();
+  followed = []; live = {}; gBadges = {};
+  renderUser(); renderSide(); updateTileMeta(); irc.connect();
+}
+async function initAuth() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('access_token')) {
+    const st = sessionStorage.getItem('xv_state');
+    history.replaceState(null, '', location.pathname);
+    if (!st || st === h.get('state')) S.token = h.get('access_token');
+    else toast('Login abgebrochen (Sicherheitsprüfung fehlgeschlagen).');
+  } else if (h.get('error')) {
+    history.replaceState(null, '', location.pathname);
+    toast('Login abgebrochen: ' + (h.get('error_description') || h.get('error')));
+  }
+  if (S.token) {
+    const v = await j('https://id.twitch.tv/oauth2/validate', {headers: {Authorization: 'OAuth ' + S.token}});
+    if (v && v.login) { S.login = v.login; S.userId = v.user_id; if (!S.clientId) S.clientId = v.client_id; }
+    else { S.token = ''; S.login = ''; S.userId = ''; }
+    save();
+  }
+  renderUser();
+}
+function renderUser() {
+  const u = $('#user'); u.innerHTML = '';
+  if (S.login) {
+    u.innerHTML = `Eingeloggt als <b></b>`;
+    u.querySelector('b').textContent = S.login;
+    const b = document.createElement('button'); b.textContent = 'Logout'; b.onclick = () => logout(true); u.append(b);
+    $('#msg').placeholder = 'Nachricht senden …';
+  } else {
+    const b = document.createElement('button'); b.className = 'pri'; b.textContent = 'Mit Twitch einloggen'; b.onclick = login; u.append(b);
+    $('#msg').placeholder = 'Zum Schreiben oben einloggen';
+  }
+}
+
+/* ---------- Kanäle ---------- */
+function addChannel(n, watch = true) {
+  if (!n) return toast('Ungültiger Kanalname.');
+  let c = getCh(n);
+  if (c) { if (watch) c.watch = true; }
+  else { c = {name: n, watch, vol: 0.5, muted: false}; S.channels.push(c); if (platOf(n) === 'twitch') irc.join(n); }
+  save(); renderAll(); setTab(n); pollLive();
+}
+function removeChannel(n) {
+  S.channels = S.channels.filter(c => c.name !== n);
+  if (platOf(n) === 'twitch') irc.part(n);
+  destroyPlayer(n);
+  if (boxes[n]) { boxes[n].remove(); delete boxes[n]; }
+  document.querySelectorAll(`.box.all .line[data-ch="${n}"]`).forEach(e => e.remove());
+  if (activeTab === n) activeTab = 'all';
+  save(); renderAll(); setTab(activeTab);
+}
+function toggleWatch(n) {
+  const c = getCh(n); if (!c) return;
+  c.watch = !c.watch; save(); renderGrid(); renderSide();
+}
+
+function renderAll() { renderSide(); renderGrid(); renderTabs(); fillTarget(); syncTikTok(); syncYtChats(); }
+
+function renderSide() {
+  const L = $('#chList'); L.innerHTML = '';
+  if (!S.channels.length) L.innerHTML = '<div class="hint">Noch keine Kanäle.</div>';
+  for (const c of ordered()) {
+    const li = live[c.name];
+    const d = document.createElement('div');
+    d.className = 'ch' + (activeTab === c.name ? ' act' : '') + (c.pin ? ' pin' : '');
+    if (li) d.title = li.title + (li.game ? ' – ' + li.game : '');
+    d.innerHTML = `<span class="pf ${platOf(c.name)}">${PF[platOf(c.name)]}</span><span class="dot ${li ? 'on' : ''}"></span><span class="nm"></span>${li && li.viewers != null ? `<span class="vw">${fmt(li.viewers)}</span>` : ''}${c.watch ? `<button data-a="m" title="Ton an/aus">${c.muted ? '🔇' : '🔊'}</button>` : ''}<button data-a="p" class="${c.pin ? 'pinned' : ''}" title="${c.pin ? 'Loslösen' : 'Anpinnen'}">📌</button><button data-a="w" title="${c.watch ? 'Stream schließen (Chat bleibt)' : 'Stream öffnen'}">${c.watch ? '■' : '▶'}</button><button data-a="x" title="Kanal entfernen">✕</button>`;
+    d.querySelector('.nm').textContent = label(c.name);
+    d.onclick = e => { const a = e.target.dataset.a; if (a === 'w') toggleWatch(c.name); else if (a === 'm') setMute(c.name); else if (a === 'p') togglePin(c.name); else if (a === 'x') removeChannel(c.name); else setTab(c.name); };
+    L.append(d);
+  }
+  const sec = $('#folSec');
+  if (!S.login) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  const F = $('#folList'); F.innerHTML = '';
+  const list = followed.filter(f => !getCh(f.user_login));
+  if (!list.length) F.innerHTML = '<div class="hint">Sonst ist gerade niemand live.</div>';
+  for (const f of list) {
+    const d = document.createElement('div'); d.className = 'ch'; d.title = f.title + (f.game_name ? ' – ' + f.game_name : '');
+    d.innerHTML = `<span class="pf twitch">T</span><span class="dot on"></span><span class="nm"></span><span class="vw">${fmt(f.viewer_count)}</span><button title="Öffnen">▶</button>`;
+    d.querySelector('.nm').textContent = f.user_name;
+    d.onclick = () => addChannel(f.user_login);
+    F.append(d);
+  }
+}
+
+/* ---------- Streams ---------- */
+function renderGrid() {
+  const want = S.channels.filter(c => c.watch).map(c => c.name);
+  for (const n of Object.keys(players)) if (!want.includes(n)) destroyPlayer(n);
+  for (const n of want) if (!players[n]) createPlayer(n);
+  const k = want.length;
+  $('#grid').style.gridTemplateColumns = `repeat(${k <= 1 ? 1 : k <= 4 ? 2 : 3},minmax(0,1fr))`;
+  $('#empty').style.display = k ? 'none' : 'flex';
+  orderTiles();
+  updateTileMeta();
+}
+function createPlayer(n) {
+  const c = getCh(n);
+  const t = document.createElement('div'); t.className = 'tile';
+  t.innerHTML = `<div class="tbar"><span class="dot"></span><b></b><span class="meta"></span><span class="sp"></span><button data-a="m" title="Ton an/aus"></button><input type="range" min="0" max="100" title="Lautstärke"><button data-a="f" title="Groß / Klein">⤢</button><button data-a="c" title="Chat öffnen">💬</button><button data-a="x" title="Stream schließen (Chat bleibt)">✕</button></div><div class="pl" id="pl-${n}"></div>`;
+  t.querySelector('b').textContent = label(n);
+  const plat = platOf(n);
+  const rg = t.querySelector('input'); rg.value = Math.round(c.vol * 100);
+  $('#grid').append(t);
+  const mb = t.querySelector('[data-a=m]');
+  const setMb = () => mb.textContent = c.muted ? '🔇' : '🔊';
+  setMb();
+  let p = null;
+  if (plat === 'yt') {
+    p = {setVolume: v => ytCmd(n, 'setVolume', [Math.round(v * 100)]), setMuted: m => ytCmd(n, m ? 'mute' : 'unMute'), pause() {}};
+    t.querySelector('.pl').innerHTML = '<div class="plmsg">Suche YouTube-Livestream …</div>';
+  } else if (plat === 'tt') {
+    t.querySelector('[data-a=m]').style.display = 'none'; rg.style.display = 'none';
+    t.querySelector('.pl').innerHTML = `<div class="plmsg"><div>TikTok-Lives lassen sich leider nicht direkt einbetten.</div><button class="pri" data-a="open">▶ TikTok-Live im eigenen Fenster öffnen</button><div class="small">Dort läuft es mit Ton und deinem TikTok-Login – und du zählst als Zuschauer.<br>Den Chat siehst du trotzdem hier rechts.</div></div>`;
+  } else if (window.Twitch && Twitch.Player) {
+    p = new Twitch.Player('pl-' + n, {channel: n, width: '100%', height: '100%', parent: [location.hostname], autoplay: true, muted: c.muted});
+    p.addEventListener(Twitch.Player.READY, () => applyAudio(n));
+    p.addEventListener(Twitch.Player.PLAYING, () => applyAudio(n));
+  } else {
+    t.querySelector('.pl').innerHTML = '<div class="hint" style="padding:20px">Twitch-Player konnte nicht geladen werden (Internet?).</div>';
+  }
+  rg.oninput = () => {
+    c.vol = rg.value / 100;
+    if (c.muted && c.vol > 0) setMute(n, false); else applyAudio(n);
+    save();
+  };
+  t.onclick = e => {
+    const a = e.target.dataset.a;
+    if (a === 'open') openTikTok(n);
+    else if (a === 'm') setMute(n);
+    else if (a === 'f') t.classList.toggle('focus');
+    else if (a === 'c') setTab(n);
+    else if (a === 'x') toggleWatch(n);
+  };
+  players[n] = {player: p, tile: t, setMb};
+  if (plat === 'yt') { if (ytInfo[n] && ytInfo[n].live) ytLoad(n); else resolveYt(n); }
+}
+function applyAudio(n) {
+  const c = getCh(n), p = players[n]; if (!c || !p || !p.player) return;
+  try {
+    if (platOf(n) === 'yt') { ytApply(n); return; }
+    if (c.muted) p.player.setMuted(true);
+    else { p.player.setMuted(false); p.player.setVolume(c.vol); }
+  } catch (e) {}
+}
+// Twitch/YouTube setzen den Ton manchmal selbst zurück (Werbung, Neuladen) – alle 2 s angleichen
+setInterval(() => {
+  for (const [n, p] of Object.entries(players)) {
+    const c = getCh(n); if (!c || !p.player) continue;
+    if (platOf(n) === 'yt') { ytApply(n); continue; }
+    if (platOf(n) !== 'twitch') continue;
+    try {
+      const m = p.player.getMuted(), v = p.player.getVolume();
+      if (c.muted !== m) p.player.setMuted(c.muted);
+      if (!c.muted && Math.abs(v - c.vol) > 0.02) p.player.setVolume(c.vol);
+    } catch (e) {}
+  }
+}, 2000);
+function setMute(n, val) {
+  const c = getCh(n); if (!c) return;
+  c.muted = val === undefined ? !c.muted : val;
+  const p = players[n];
+  if (p) { applyAudio(n); p.setMb(); }
+  save(); renderSide(); renderTabs();
+}
+function destroyPlayer(n) {
+  const p = players[n]; if (!p) return;
+  try { p.player && p.player.pause(); } catch (e) {}
+  p.tile.remove(); delete players[n];
+}
+function updateTileMeta() {
+  for (const [n, p] of Object.entries(players)) {
+    const li = live[n];
+    p.tile.querySelector('.dot').className = 'dot' + (li ? ' on' : '');
+    const m = p.tile.querySelector('.meta');
+    m.textContent = li ? [li.viewers != null ? fmt(li.viewers) : '', li.game, li.title].filter(Boolean).join(' · ') : '';
+    m.title = li ? li.title : '';
+  }
+}
+
+/* ---------- Chat-Tabs ---------- */
+function ensureBox(t) {
+  if (boxes[t]) return boxes[t];
+  const b = document.createElement('div');
+  b.className = 'box' + (t === 'all' ? ' all' : '');
+  b.stick = true;
+  b.onscroll = () => {
+    b.stick = b.scrollTop + b.clientHeight >= b.scrollHeight - 40;
+    if (b.stick && t === activeTab) $('#newBtn').style.display = 'none';
+  };
+  $('#boxes').append(b); boxes[t] = b; return b;
+}
+let tabsQueued = false;
+function queueTabs() { if (tabsQueued) return; tabsQueued = true; setTimeout(() => { tabsQueued = false; renderTabs(); }, 300); }
+function renderTabs() {
+  const T = $('#tabs'); T.innerHTML = '';
+  for (const t of ['all', ...ordered().map(c => c.name)]) {
+    ensureBox(t);
+    const d = document.createElement('div');
+    d.className = 'tab' + (t === activeTab ? ' act' : '');
+    const c = t !== 'all' && getCh(t);
+    d.textContent = t === 'all' ? 'Alle' : label(t);
+    if (c) { const pf = document.createElement('span'); pf.className = 'pf ' + platOf(t); pf.style.marginRight = '4px'; pf.textContent = PF[platOf(t)]; d.prepend(pf); }
+    if (c && c.pin) { const pi = document.createElement('span'); pi.className = 'tpin'; pi.textContent = '📌'; d.prepend(pi); }
+    if (c && c.watch) {
+      const mi = document.createElement('span'); mi.className = 'tmute'; mi.textContent = c.muted ? '🔇' : '🔊';
+      mi.title = 'Stream stumm schalten (oder Rechtsklick auf den Tab)';
+      mi.onclick = e => { e.stopPropagation(); setMute(t); };
+      d.append(mi);
+      d.oncontextmenu = e => { e.preventDefault(); setMute(t); };
+    }
+    if (unread[t]) { const u = document.createElement('span'); u.className = 'un'; u.textContent = unread[t] > 99 ? '99+' : unread[t]; d.append(u); }
+    d.onclick = () => setTab(t);
+    T.append(d);
+  }
+}
+function setTab(t) {
+  if (t !== 'all' && !getCh(t)) t = 'all';
+  activeTab = t; unread[t] = 0;
+  const b = ensureBox(t);
+  for (const k in boxes) boxes[k].classList.toggle('act', k === t);
+  if (b.stick) b.scrollTop = b.scrollHeight;
+  $('#newBtn').style.display = 'none';
+  $('#send').style.display = (t === 'all' || platOf(t) === 'twitch') ? '' : 'none';
+  renderTabs(); renderSide(); fillTarget();
+}
+function fillTarget() {
+  const sel = $('#target'); sel.innerHTML = '';
+  for (const c of ordered().filter(c => platOf(c.name) === 'twitch')) { const o = document.createElement('option'); o.value = o.textContent = c.name; sel.append(o); }
+  if (activeTab !== 'all') sel.value = activeTab;
+  else if (S.target && getCh(S.target)) sel.value = S.target;
+  sel.style.display = sel.options.length ? '' : 'none';
+}
+
+/* ---------- Chat-Nachrichten ---------- */
+function push(ch, el) {
+  if (!getCh(ch)) return;
+  el.dataset.ch = ch;
+  for (const [t, node] of [[ch, el], ['all', el.cloneNode(true)]]) {
+    const b = ensureBox(t);
+    b.append(node);
+    while (b.childElementCount > MAX_LINES) b.firstElementChild.remove();
+    if (b.stick) { if (t === activeTab) b.scrollTop = b.scrollHeight; }
+    else if (t === activeTab) $('#newBtn').style.display = 'block';
+    if (t !== activeTab && t !== 'all') { unread[t] = (unread[t] || 0) + 1; queueTabs(); }
+  }
+}
+function img(src, alt, cls) {
+  const i = new Image(); i.src = src; i.alt = alt; i.title = alt; i.className = cls; i.loading = 'lazy'; return i;
+}
+function emoteFor(ch, w) { return (tpCh[ch] && tpCh[ch].get(w)) || tpGlobal.get(w); }
+function words(s, frag, ch) {
+  for (const w of s.split(/(\s+)/)) {
+    if (!w) continue;
+    const e = emoteFor(ch, w);
+    if (e) frag.append(img(e, w, 'em'));
+    else if (/^(https?:\/\/|www\.)\S+$/i.test(w)) {
+      const a = document.createElement('a'); a.href = w.startsWith('www.') ? 'https://' + w : w; a.target = '_blank'; a.rel = 'noopener'; a.textContent = w; frag.append(a);
+    } else frag.append(document.createTextNode(w));
+  }
+}
+function renderText(text, emotes, ch) {
+  const chars = Array.from(text);
+  const frag = document.createDocumentFragment();
+  const ranges = [];
+  if (emotes) for (const e of emotes.split('/')) {
+    const [id, pos] = e.split(':'); if (!pos) continue;
+    for (const p of pos.split(',')) { const [a, b] = p.split('-').map(Number); ranges.push([a, b, id]); }
+  }
+  ranges.sort((x, y) => x[0] - y[0]);
+  let i = 0;
+  for (const [a, b, id] of ranges) {
+    if (a < i) continue;
+    if (a > i) words(chars.slice(i, a).join(''), frag, ch);
+    frag.append(img(`https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0`, chars.slice(a, b + 1).join(''), 'em'));
+    i = b + 1;
+  }
+  if (i < chars.length) words(chars.slice(i).join(''), frag, ch);
+  return frag;
+}
+const FALLBACK = {broadcaster: ['LIVE', '#e91916'], moderator: ['MOD', '#00ad03'], vip: ['VIP', '#e005b9'], partner: ['✓', '#9147ff'], staff: ['STAFF', '#000']};
+function badgeEls(tags, ch) {
+  const out = [];
+  if (!tags.badges) return out;
+  for (const b of tags.badges.split(',')) {
+    const [set, ver] = b.split('/');
+    const url = (chBadges[ch] && chBadges[ch][set] && chBadges[ch][set][ver]) || (gBadges[set] && gBadges[set][ver]);
+    if (url) out.push(img(url, set, 'bdg'));
+    else if (FALLBACK[set]) {
+      const s = document.createElement('span'); s.className = 'bdl'; s.textContent = FALLBACK[set][0]; s.style.background = FALLBACK[set][1]; s.title = set; out.push(s);
+    }
+  }
+  return out;
+}
+function mentionsMe(text) {
+  return S.login && new RegExp('(^|[^a-z0-9_])@?' + S.login + '([^a-z0-9_]|$)', 'i').test(text);
+}
+function line(ch, {tags = {}, user = '', text = '', me = false}) {
+  const d = document.createElement('div');
+  d.className = 'line' + (me ? ' me' : '');
+  if (tags.id) d.dataset.id = tags.id;
+  if (user) d.dataset.user = user;
+  const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = time(tags['tmi-sent-ts']); d.append(ts);
+  const ct = document.createElement('span'); ct.className = 'chtag'; ct.textContent = '#' + label(ch); d.append(ct);
+  badgeEls(tags, ch).forEach(e => d.append(e));
+  const col = nameColor(tags.color, user);
+  const nm = document.createElement('span'); nm.className = 'un-name'; nm.style.color = col; nm.dataset.login = user;
+  const dn = tags['display-name'] || user;
+  nm.textContent = dn.toLowerCase() === user ? dn : `${dn} (${user})`;
+  d.append(nm, document.createTextNode(me ? ' ' : ': '));
+  const tx = document.createElement('span'); tx.className = 'txt'; if (me) tx.style.color = col;
+  tx.append(renderText(text, tags.emotes, ch));
+  d.append(tx);
+  if (user !== S.login && mentionsMe(text)) d.classList.add('hl');
+  return d;
+}
+function sysLine(ch, text, cls = 'sys') {
+  const d = document.createElement('div'); d.className = 'line ' + cls;
+  const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = time(); d.append(ts);
+  const ct = document.createElement('span'); ct.className = 'chtag'; ct.textContent = '#' + label(ch); d.append(ct);
+  d.append(document.createTextNode(text));
+  return d;
+}
+
+/* ---------- 7TV / BTTV / FFZ ---------- */
+const stvUrl = e => { const h = e.data && e.data.host; return h ? 'https:' + h.url + '/1x.webp' : `https://cdn.7tv.app/emote/${e.id}/1x.webp`; };
+const ffzUrl = e => { const u = e.urls && (e.urls['1'] || Object.values(e.urls)[0]); return u ? (u.startsWith('//') ? 'https:' + u : u) : null; };
+async function loadGlobals() {
+  const [ff, bt, sv] = await Promise.all([
+    j('https://api.frankerfacez.com/v1/set/global'),
+    j('https://api.betterttv.net/3/cached/emotes/global'),
+    j('https://7tv.io/v3/emote-sets/global')
+  ]);
+  if (ff && ff.sets) for (const id of ff.default_sets || []) for (const e of (ff.sets[id] && ff.sets[id].emoticons) || []) { const u = ffzUrl(e); if (u) tpGlobal.set(e.name, u); }
+  (bt || []).forEach(e => tpGlobal.set(e.code, `https://cdn.betterttv.net/emote/${e.id}/1x`));
+  ((sv && sv.emotes) || []).forEach(e => tpGlobal.set(e.name, stvUrl(e)));
+  if (helixOk()) { const r = await helix('chat/badges/global'); if (r) gBadges = badgeMap(r.data); }
+}
+async function loadChannelExtras(ch) {
+  const id = roomIds[ch];
+  const m = new Map(); tpCh[ch] = m;
+  const [ff, bt, sv] = await Promise.all([
+    j('https://api.frankerfacez.com/v1/room/id/' + id),
+    j('https://api.betterttv.net/3/cached/users/twitch/' + id),
+    j('https://7tv.io/v3/users/twitch/' + id)
+  ]);
+  if (ff && ff.sets) for (const s of Object.values(ff.sets)) for (const e of s.emoticons || []) { const u = ffzUrl(e); if (u) m.set(e.name, u); }
+  if (bt) [...(bt.channelEmotes || []), ...(bt.sharedEmotes || [])].forEach(e => m.set(e.code, `https://cdn.betterttv.net/emote/${e.id}/1x`));
+  ((sv && sv.emote_set && sv.emote_set.emotes) || []).forEach(e => m.set(e.name, stvUrl(e)));
+  if (helixOk()) { const r = await helix('chat/badges?broadcaster_id=' + id); if (r) chBadges[ch] = badgeMap(r.data); }
+}
+
+/* ---------- Twitch-Chat (IRC über WebSocket) ---------- */
+function unescapeTag(v) {
+  return v.replace(/\\(.)/g, (_, c) => ({s: ' ', ':': ';', '\\': '\\', r: '\r', n: '\n'}[c] || c));
+}
+function parse(l) {
+  const tags = {}; let prefix = null;
+  if (l[0] === '@') {
+    const sp = l.indexOf(' ');
+    for (const kv of l.slice(1, sp).split(';')) { const k = kv.indexOf('='); tags[k < 0 ? kv : kv.slice(0, k)] = k < 0 ? '' : unescapeTag(kv.slice(k + 1)); }
+    l = l.slice(sp + 1);
+  }
+  if (l[0] === ':') { const sp = l.indexOf(' '); prefix = l.slice(1, sp); l = l.slice(sp + 1); }
+  let trailing = null;
+  const ti = l.indexOf(' :');
+  if (ti >= 0) { trailing = l.slice(ti + 2); l = l.slice(0, ti); }
+  const params = l.split(' ').filter(Boolean);
+  const cmd = params.shift();
+  if (trailing !== null) params.push(trailing);
+  return {tags, prefix, cmd, params};
+}
+const irc = {
+  ws: null, anon: true, timer: null,
+  connect() {
+    clearTimeout(this.timer);
+    if (this.ws) { this.ws.onclose = null; try { this.ws.close(); } catch (e) {} }
+    const ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+    this.ws = ws;
+    ws.onopen = () => {
+      ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+      if (S.token && S.login) { this.anon = false; ws.send('PASS oauth:' + S.token); ws.send('NICK ' + S.login); }
+      else { this.anon = true; ws.send('PASS SCHMOOPIIE'); ws.send('NICK justinfan' + (10000 + Math.floor(Math.random() * 80000))); }
+      const names = twitchNames().map(n => '#' + n);
+      for (let i = 0; i < names.length; i += 15) {
+        const chunk = names.slice(i, i + 15).join(',');
+        setTimeout(() => this.send('JOIN ' + chunk), (i / 15) * 11000);
+      }
+      setStatus(true);
+    };
+    ws.onmessage = e => e.data.split('\r\n').forEach(l => l && handle(l));
+    ws.onclose = () => { setStatus(false); this.timer = setTimeout(() => this.connect(), 3000); };
+  },
+  send(s) { if (this.ws && this.ws.readyState === 1) this.ws.send(s); },
+  join(n) { this.send('JOIN #' + n); },
+  part(n) { this.send('PART #' + n); }
+};
+function setStatus(ok) {
+  $('#st').classList.toggle('ok', ok);
+  $('#st span').textContent = ok ? (irc.anon ? 'Chat verbunden (nur lesen)' : 'Chat verbunden') : 'Chat getrennt';
+}
+function handle(raw) {
+  const m = parse(raw);
+  const ch = (m.params[0] || '').replace(/^#/, '');
+  const nick = m.prefix ? m.prefix.split('!')[0] : '';
+  switch (m.cmd) {
+    case 'PING': irc.send('PONG :' + (m.params[0] || 'tmi.twitch.tv')); break;
+    case 'RECONNECT': irc.connect(); break;
+    case 'PRIVMSG': {
+      let text = m.params[1] || '', me = false;
+      if (text.startsWith('\x01ACTION ')) { me = true; text = text.slice(8).replace(/\x01$/, ''); }
+      push(ch, line(ch, {tags: m.tags, user: nick, text, me}));
+      break;
+    }
+    case 'USERNOTICE': {
+      const el = sysLine(ch, m.tags['system-msg'] || '', 'notice');
+      if (m.params[1]) el.append(line(ch, {tags: m.tags, user: m.tags.login || '', text: m.params[1]}));
+      push(ch, el);
+      break;
+    }
+    case 'CLEARCHAT': {
+      const u = m.params[1];
+      if (u) {
+        document.querySelectorAll(`.line[data-ch="${ch}"][data-user="${CSS.escape(u)}"]`).forEach(e => e.classList.add('del'));
+        const dur = m.tags['ban-duration'];
+        push(ch, sysLine(ch, dur ? `${u} wurde für ${dur} s getimeoutet.` : `${u} wurde gebannt.`));
+      } else push(ch, sysLine(ch, 'Der Chat wurde von einem Moderator geleert.'));
+      break;
+    }
+    case 'CLEARMSG':
+      document.querySelectorAll(`.line[data-id="${CSS.escape(m.tags['target-msg-id'] || '')}"]`).forEach(e => e.classList.add('del'));
+      break;
+    case 'ROOMSTATE':
+      if (m.tags['room-id'] && !roomIds[ch]) { roomIds[ch] = m.tags['room-id']; loadChannelExtras(ch); }
+      break;
+    case 'USERSTATE': userstate[ch] = m.tags; break;
+    case 'NOTICE': {
+      const t = m.params[1] || '';
+      if (/authentication failed|improperly formatted auth/i.test(t)) { toast('Login abgelaufen – bitte neu einloggen.'); logout(false); return; }
+      if (getCh(ch)) push(ch, sysLine(ch, t));
+      break;
+    }
+  }
+}
+function sendMsg() {
+  const inp = $('#msg');
+  const t = inp.value.trim();
+  if (!t) return;
+  if (irc.anon || !S.login) { toast('Zum Schreiben bitte oben mit Twitch einloggen.'); return; }
+  const ch = activeTab !== 'all' ? activeTab : $('#target').value;
+  if (!ch) return;
+  irc.send(`PRIVMSG #${ch} :${t}`);
+  const us = userstate[ch] || {};
+  let text = t, me = false;
+  if (t.startsWith('/me ')) { me = true; text = t.slice(4); }
+  push(ch, line(ch, {tags: {color: us.color, badges: us.badges, 'display-name': us['display-name'] || S.login}, user: S.login, text, me}));
+  inp.value = '';
+}
+
+/* ---------- Einstellungen ---------- */
+function openSettings() { $('#cidInput').value = S.clientId; $('#tsInput').checked = S.ts; $('#setDlg').showModal(); }
+$('#setBtn').onclick = openSettings;
+$('#setClose').onclick = () => $('#setDlg').close();
+$('#setSave').onclick = () => {
+  const cid = $('#cidInput').value.trim();
+  const changed = cid !== S.clientId;
+  S.clientId = cid; S.ts = $('#tsInput').checked; save();
+  document.body.classList.toggle('noTs', !S.ts);
+  $('#setDlg').close();
+  if (changed && S.token) logout(false);
+  toast('Gespeichert.');
+};
+
+/* ---------- Bedienung ---------- */
+$('#addForm').onsubmit = e => { e.preventDefault(); const n = parseInput($('#addInput').value, $('#plat').value); if (n) { $('#addInput').value = ''; addChannel(n); } else toast('Ungültiger Kanalname.'); };
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'm' && e.altKey && activeTab !== 'all') { e.preventDefault(); setMute(activeTab); }
+});
+$('#msg').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } };
+$('#target').onchange = () => { S.target = $('#target').value; save(); };
+$('#newBtn').onclick = () => { const b = boxes[activeTab]; b.stick = true; b.scrollTop = b.scrollHeight; $('#newBtn').style.display = 'none'; };
+$('#boxes').addEventListener('click', e => {
+  const n = e.target.closest('.un-name');
+  if (n && n.dataset.login) { const i = $('#msg'); i.value = (i.value ? i.value.trimEnd() + ' ' : '') + '@' + n.dataset.login + ' '; i.focus(); return; }
+  const c = e.target.closest('.chtag');
+  if (c) { const l = c.closest('[data-ch]'); if (l) setTab(l.dataset.ch); }
+});
+$('#drag').onmousedown = e => {
+  e.preventDefault(); document.body.classList.add('dragging');
+  const mv = ev => { S.chatW = Math.min(900, Math.max(260, window.innerWidth - ev.clientX)); document.documentElement.style.setProperty('--chatw', S.chatW + 'px'); };
+  const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); document.body.classList.remove('dragging'); save(); };
+  addEventListener('mousemove', mv); addEventListener('mouseup', up);
+};
+
+/* ---------- YouTube ---------- */
+const ytInfo = {};
+function ytCmd(n, func, args = []) {
+  const p = players[n]; const f = p && p.tile.querySelector('iframe');
+  if (!f || !f.contentWindow) return;
+  if (func === 'addEventListener') { f.contentWindow.postMessage(JSON.stringify({event: 'listening', id: n}), '*'); return; }
+  f.contentWindow.postMessage(JSON.stringify({event: 'command', func, args}), '*');
+}
+function ytApply(n) { const c = getCh(n); if (!c) return; ytCmd(n, 'addEventListener', ['onReady']); ytCmd(n, 'setVolume', [Math.round(c.vol * 100)]); ytCmd(n, c.muted ? 'mute' : 'unMute'); }
+function ytLoad(n) {
+  const p = players[n], info = ytInfo[n]; if (!p || !info) return;
+  const pl = p.tile.querySelector('.pl');
+  if (!info.live || !info.videoId) { p.vid = null; pl.innerHTML = '<div class="plmsg">Gerade nicht live auf YouTube.<div class="small">Ich schaue alle 2 Minuten nach.</div></div>'; return; }
+  if (p.vid === info.videoId) return;
+  p.vid = info.videoId; pl.innerHTML = '';
+  const f = document.createElement('iframe');
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+  f.src = `https://www.youtube.com/embed/${info.videoId}?autoplay=1&enablejsapi=1&playsinline=1&origin=${encodeURIComponent(location.origin)}&mute=${getCh(n).muted ? 1 : 0}`;
+  f.onload = () => { setTimeout(() => ytApply(n), 1500); setTimeout(() => ytApply(n), 4000); };
+  pl.append(f);
+}
+async function resolveYt(n) {
+  const r = await j('/yt?q=' + encodeURIComponent(n.slice(3)));
+  if (!getCh(n)) return;
+  ytInfo[n] = r || {live: false};
+  if (r && r.live) live[n] = {viewers: r.viewers, title: r.title, game: 'YouTube'}; else delete live[n];
+  ytLoad(n); setYtChat(n); renderSide(); updateTileMeta();
+}
+function setYtChat(n) {
+  const b = ensureBox(n), info = ytInfo[n];
+  const vid = info && info.live && info.videoId ? info.videoId : '';
+  if (b.dataset.vid === vid && b.classList.contains('frame')) return;
+  b.dataset.vid = vid; b.classList.add('frame');
+  b.innerHTML = vid ? `<iframe src="https://www.youtube.com/live_chat?v=${vid}&embed_domain=${location.hostname}&dark_theme=1"></iframe>`
+    : '<div class="hint" style="padding:12px">Der YouTube-Chat erscheint hier, sobald der Kanal live ist.</div>';
+}
+function syncYtChats() { for (const c of S.channels) if (platOf(c.name) === 'yt' && !ytInfo[c.name]) resolveYt(c.name); }
+setInterval(() => { for (const c of S.channels) if (platOf(c.name) === 'yt') resolveYt(c.name); }, 120000);
+
+/* ---------- TikTok ---------- */
+let ttES = null, ttList = '';
+const ttLastErr = {};
+function openTikTok(n) {
+  window.open('https://www.tiktok.com/@' + n.slice(3) + '/live', 'tt_' + n.slice(3), 'popup,width=500,height=880');
+}
+function syncTikTok() {
+  const list = S.channels.filter(c => platOf(c.name) === 'tt').map(c => c.name.slice(3)).sort().join(',');
+  if (list === ttList) return;
+  ttList = list;
+  if (ttES) { ttES.close(); ttES = null; }
+  if (!list) return;
+  ttES = new EventSource('/tt?u=' + encodeURIComponent(list));
+  ttES.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } ttEvent(d); };
+}
+let sideQueued = false;
+function queueSide() { if (sideQueued) return; sideQueued = true; setTimeout(() => { sideQueued = false; renderSide(); updateTileMeta(); }, 1500); }
+function ttLine(key, d) {
+  const el = document.createElement('div'); el.className = 'line';
+  if (d.user) el.dataset.user = d.user;
+  const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = time(); el.append(ts);
+  const ct = document.createElement('span'); ct.className = 'chtag'; ct.textContent = '#' + label(key); el.append(ct);
+  const b = document.createElement('span'); b.className = 'bdl'; b.textContent = 'TT'; b.style.background = '#fe2c55'; el.append(b);
+  const nm = document.createElement('span'); nm.className = 'un-name'; nm.style.color = nameColor(null, d.user); nm.textContent = d.nick || d.user; el.append(nm);
+  el.append(document.createTextNode(': '));
+  const tx = document.createElement('span'); tx.className = 'txt'; tx.textContent = d.text; el.append(tx);
+  return el;
+}
+function ttEvent(d) {
+  const key = 'tt:' + d.u;
+  if (!getCh(key)) return;
+  switch (d.type) {
+    case 'chat': push(key, ttLine(key, d)); break;
+    case 'gift': push(key, sysLine(key, `🎁 ${d.nick} hat ${d.count}× ${d.gift} geschenkt`, 'notice')); break;
+    case 'follow': push(key, sysLine(key, `💜 ${d.nick} folgt jetzt`)); break;
+    case 'viewers': live[key] = {viewers: d.count, title: 'TikTok LIVE', game: 'TikTok'}; queueSide(); break;
+    case 'connected': ttLastErr[key] = ''; live[key] = live[key] || {viewers: null, title: 'TikTok LIVE', game: 'TikTok'}; push(key, sysLine(key, 'Mit dem TikTok-Live verbunden.')); queueSide(); break;
+    case 'end': delete live[key]; push(key, sysLine(key, 'Das TikTok-Live wurde beendet.')); queueSide(); break;
+    case 'error':
+      if (ttLastErr[key] !== d.msg) { ttLastErr[key] = d.msg; push(key, sysLine(key, 'TikTok: ' + d.msg)); }
+      break;
+  }
+}
+
+/* ---------- Updates ---------- */
+let updShown = false;
+function showVersion(v) {
+  $('#verNum').textContent = v.version;
+  $('#verInfo').textContent = v.error ? '(Update-Prüfung fehlgeschlagen)' : (v.latest && v.latest === v.version ? '(aktuell)' : '');
+  if (v.updated && !updShown) {
+    updShown = true;
+    $('#updTxt').textContent = v.restart ? `Update ${v.version} installiert – bitte die App einmal schließen und neu starten.` : `Update ${v.version} installiert${v.notes ? ': ' + v.notes : ''}.`;
+    $('#updBtn').style.display = v.restart ? 'none' : '';
+    $('#upd').style.display = 'flex';
+  }
+}
+async function checkVersion(force) {
+  const v = await j(force ? '/update' : '/version');
+  if (v) showVersion(v);
+  return v;
+}
+$('#updBtn').onclick = () => location.reload();
+$('#verCheck').onclick = async () => {
+  $('#verInfo').textContent = '(suche …)';
+  const v = await checkVersion(true);
+  if (v && !v.updated && !v.error) toast('Du hast schon die neueste Version.');
+  if (v && v.error) toast('Update-Prüfung fehlgeschlagen: ' + v.error);
+};
+
+/* ---------- Start ---------- */
+(async () => {
+  if (location.protocol === 'file:') { $('#fileWarn').style.display = 'flex'; return; }
+  if (location.hostname === '127.0.0.1' || location.hostname === '[::1]') { location.replace(location.href.replace(location.host, 'localhost:' + location.port)); return; }
+  document.documentElement.style.setProperty('--chatw', S.chatW + 'px');
+  document.body.classList.toggle('noTs', !S.ts);
+  const ping = () => fetch('/ping').catch(() => {});
+  ping(); setInterval(ping, 20000);
+  checkVersion(); setInterval(checkVersion, 120000);
+  await initAuth();
+  renderAll(); setTab('all');
+  irc.connect();
+  loadGlobals();
+  pollLive(); setInterval(pollLive, 60000);
+})();
+</script>
+</body>
+</html>

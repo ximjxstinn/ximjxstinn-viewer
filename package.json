@@ -1,0 +1,10 @@
+{
+  "name": "ximjxstinn-viewer",
+  "version": "1.2.0",
+  "private": true,
+  "description": "xImJxstinn Viewer – Twitch, YouTube und TikTok in einem Fenster",
+  "main": "server.js",
+  "dependencies": {
+    "tiktok-live-connector": "^2.4.0"
+  }
+}

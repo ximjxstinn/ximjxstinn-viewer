@@ -1,0 +1,54 @@
+xImJxstinn Viewer – Streams mit Ton + alle Chats in einem Fenster
+=================================================================
+
+STARTEN
+- Doppelklick auf "Start.vbs" (Node.js muss installiert sein – hast du schon).
+- Es öffnet sich ein eigenes App-Fenster (kein normaler Browser-Tab).
+- Tipp: Rechtsklick auf Start.vbs -> "Senden an" -> "Desktop (Verknüpfung erstellen)".
+
+BENUTZEN
+- Oben Plattform wählen (Twitch / YouTube / TikTok) und Kanalnamen eintragen
+  - oder einfach einen Link einfügen (twitch.tv/..., youtube.com/@..., tiktok.com/@...),
+  die Plattform wird dann automatisch erkannt.
+- Stream mit Ton + Chat gehen auf.
+- Mehrere Streams nebeneinander, jeder mit eigenem Lautstärkeregler und Stummschalten.
+- 🔊 stummschalten: über dem Stream, links in der Liste, am Chat-Tab (auch Rechtsklick) oder Alt+M.
+- ⤢ macht einen Stream groß, ✕ schließt nur den Stream (Chat bleibt).
+- Links in der Liste: ■ / ▶ = Stream zu/auf, ✕ = Kanal ganz entfernen.
+- Chat rechts: Tab "Alle" zeigt alle Chats zusammen, oder einzeln pro Kanal.
+- 7TV-, BTTV- und FFZ-Emotes werden automatisch geladen.
+- Auf einen Namen klicken = @Name ins Eingabefeld. Erwähnungen von dir werden lila markiert.
+- Die Trennlinie zwischen Stream und Chat kannst du mit der Maus verschieben.
+
+YOUTUBE
+- Livestream mit Ton im offiziellen YouTube-Player, Chat als YouTube-Chat im Tab.
+- Ist der Kanal nicht live, schaut die App alle 2 Minuten nach.
+- Zum Schreiben im YouTube-Chat einfach im Chat-Fenster bei YouTube anmelden.
+
+TIKTOK
+- TikTok erlaubt kein Einbetten. Mit dem Knopf öffnet sich das Live in einem eigenen
+  Fenster (mit Ton, TikTok-Login möglich) – dort zählst du als Zuschauer.
+- Der TikTok-Chat (inkl. Geschenke und Follows) läuft trotzdem in der App rechts
+  und auch im Tab "Alle". Beim ersten Start wird dafür einmal ein Modul installiert.
+
+ALS ZUSCHAUER GEZÄHLT?
+- Die Streams laufen über den offiziellen Twitch-Player (wie auf twitch.tv).
+  Solange ein Stream läuft, wirst du dort normalerweise als Zuschauer gezählt –
+  genau wie beim normalen Zuschauen. Nur-Chat-Kanäle (■) zählen NICHT,
+  genau wie bei Chatterino.
+- Wenn du im Player selbst eingeloggt sein willst (z. B. für Kanalpunkte),
+  im Player oben "Anmelden" benutzen – das bleibt im App-Profil gespeichert.
+
+SCHREIBEN IM CHAT / LIVE-ANZEIGE (optional)
+- Lesen geht ohne Login. Zum Schreiben einmalig:
+  1. dev.twitch.tv/console/apps -> "Register Your Application"
+  2. OAuth Redirect URL:  http://localhost:17777
+  3. Kategorie: Application Integration, Client-Typ: Public
+  4. Client-ID in der App unter ⚙ eintragen -> "Mit Twitch einloggen"
+- Danach siehst du auch, wer live ist, Zuschauerzahlen, gefolgte Live-Kanäle und echte Badges.
+
+DATEIEN
+- server.js     kleiner lokaler Server (Port 17777), schließt sich von selbst
+- app\index.html  die eigentliche App
+- version.json  aktuelle Version (Updates kommen automatisch)
+- profil\       wird beim ersten Start angelegt (Einstellungen, Player-Login)
