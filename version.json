@@ -1,5 +1,7 @@
 {
-  "version": "1.2.0",
-  "notes": "Anpinnen, YouTube, TikTok und automatische Updates",
-  "files": ["app/index.html", "server.js", "Anleitung.txt", "package.json"]
+  "version": "1.2.1",
+  "notes": "Kanalliste aufgeräumt – Namen ganz sichtbar, Knöpfe beim Drüberfahren",
+  "files": [
+    "app/index.html"
+  ]
 }
