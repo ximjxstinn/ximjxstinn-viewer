@@ -1,6 +1,6 @@
 {
-  "version": "1.3.1",
-  "notes": "Update-Suche hängt nicht mehr",
+  "version": "1.3.2",
+  "notes": "Neustart löst alten Hintergrund-Server ab",
   "files": [
     "app/index.html",
     "server.js"

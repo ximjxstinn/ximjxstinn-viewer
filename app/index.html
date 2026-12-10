@@ -970,6 +970,7 @@ $('#verCheck').onclick = async () => {
   document.body.classList.toggle('noTs', !S.ts);
   const ping = () => fetch('/ping').catch(() => {});
   ping(); setInterval(ping, 20000);
+  addEventListener('pagehide', () => { try { navigator.sendBeacon('/bye'); } catch (e) {} });
   checkVersion(); setInterval(checkVersion, 120000);
   await initAuth();
   renderAll(); setTab('all');

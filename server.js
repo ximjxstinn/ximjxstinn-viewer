@@ -227,6 +227,8 @@ function handler(req, res) {
     const users = (full.searchParams.get('u') || '').split(',').filter((x) => /^[\w.]{1,30}$/.test(x)).slice(0, 20);
     return ttStream(req, res, users);
   }
+  if (url === '/quit') { res.writeHead(204); res.end(); setTimeout(() => process.exit(0), 100); return; }
+  if (url === '/bye') { lastPing = Date.now() - 140000; res.writeHead(204); return res.end(); } // Fenster zu -> bald beenden
   if (url === '/ping') {
     lastPing = Date.now();
     seenPing = true;
@@ -260,14 +262,21 @@ function handler(req, res) {
 }
 
 const s4 = http.createServer(handler);
+let takeover = false;
 s4.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') {
-    console.log('xImJxstinn Viewer läuft schon.');
-    process.exit(0);
+  if (e.code === 'EADDRINUSE' && !takeover) {
+    // alter Server läuft noch -> ablösen, damit immer die neueste Version läuft
+    takeover = true;
+    http.get('http://127.0.0.1:' + PORT + '/quit', (r) => r.resume()).on('error', () => {});
+    setTimeout(() => s4.listen(PORT, '127.0.0.1'), 1500);
+    setTimeout(() => s6.listen(PORT, '::1'), 1500);
+    return;
   }
+  if (e.code === 'EADDRINUSE') { console.log('Port ' + PORT + ' ist belegt.'); process.exit(0); }
   throw e;
 });
-s4.listen(PORT, '127.0.0.1', () => console.log('xImJxstinn Viewer: http://localhost:' + PORT));
+s4.on('listening', () => console.log('xImJxstinn Viewer: http://localhost:' + PORT));
+s4.listen(PORT, '127.0.0.1');
 
 // zusätzlich IPv6, falls "localhost" auf ::1 zeigt
 const s6 = http.createServer(handler);
@@ -277,4 +286,4 @@ s6.listen(PORT, '::1');
 // Server beendet sich selbst, wenn das App-Fenster zu ist
 setInterval(() => {
   if (seenPing && Date.now() - lastPing > 150000) process.exit(0);
-}, 10000);
+}, 5000);
