@@ -1,8 +1,9 @@
 {
-  "version": "1.3.2",
-  "notes": "Neustart löst alten Hintergrund-Server ab",
+  "version": "1.4.0",
+  "notes": "YouTube-Suche + TikTok For You Page",
   "files": [
     "app/index.html",
-    "server.js"
+    "server.js",
+    "Anleitung.txt"
   ]
 }

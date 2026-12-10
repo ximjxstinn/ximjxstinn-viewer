@@ -25,6 +25,15 @@ YOUTUBE
 - Ist der Kanal nicht live, schaut die App alle 2 Minuten nach.
 - Zum Schreiben im YouTube-Chat einfach im Chat-Fenster bei YouTube anmelden.
 
+YOUTUBE-SUCHE
+- Oben "🔍 YouTube": suchen, auf ein Video/Live klicken -> läuft direkt in der App.
+- "YouTube öffnen / Anmelden" öffnet youtube.com in einem eigenen Fenster. Dort anmelden –
+  das bleibt gespeichert (auch für den YouTube-Chat).
+
+TIKTOK FOR YOU PAGE
+- Oben "♪ TikTok" öffnet deine For-You-Page in einem eigenen Handy-großen Fenster.
+  Dort anmelden, scrollen, Lives schauen – bleibt gespeichert.
+
 TIKTOK
 - Plattform "TikTok" wählen oder tiktok.com/@name-Link einfügen.
 - Das Live läuft direkt in der App mit Bild und Ton.

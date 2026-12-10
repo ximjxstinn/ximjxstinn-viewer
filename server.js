@@ -92,6 +92,34 @@ async function ytResolve(q) {
   return {videoId: canon ? canon[1] : null, live: !!(canon && live), title, viewers: views ? +views : null};
 }
 
+/* ---------- YouTube-Suche ---------- */
+const ytTxt = (t) => !t ? '' : (t.simpleText || (t.runs || []).map((r) => r.text).join(''));
+function walk(o, fn, d = 0) {
+  if (!o || typeof o !== 'object' || d > 45) return;
+  fn(o);
+  for (const k in o) walk(o[k], fn, d + 1);
+}
+async function ytSearch(q) {
+  q = String(q).slice(0, 120);
+  if (!q.trim()) return [];
+  const html = (await get('https://www.youtube.com/results?hl=de&search_query=' + encodeURIComponent(q),
+    {'Cookie': 'SOCS=CAI; CONSENT=YES+1', 'Accept-Language': 'de-DE,de;q=0.9'})).toString('utf8');
+  const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+  if (!m) throw new Error('YouTube hat keine Ergebnisse geliefert');
+  const out = [];
+  walk(JSON.parse(m[1]), (o) => {
+    const v = o.videoRenderer;
+    if (!v || !v.videoId) return;
+    const thumbs = (v.thumbnail && v.thumbnail.thumbnails) || [];
+    const live = JSON.stringify(v.badges || []).includes('LIVE') ||
+      (v.thumbnailOverlays || []).some((x) => x.thumbnailOverlayTimeStatusRenderer && x.thumbnailOverlayTimeStatusRenderer.style === 'LIVE');
+    out.push({id: v.videoId, title: ytTxt(v.title), channel: ytTxt(v.ownerText || v.longBylineText),
+      thumb: thumbs.length ? thumbs[thumbs.length - 1].url : '', len: ytTxt(v.lengthText),
+      views: ytTxt(v.shortViewCountText || v.viewCountText), live});
+  });
+  return out.slice(0, 40);
+}
+
 /* ---------- TikTok: Live-Chat über tiktok-live-connector ---------- */
 let TT = null;
 try { TT = require('tiktok-live-connector'); } catch (e) { TT = null; }
@@ -214,6 +242,11 @@ function handler(req, res) {
     return ytResolve(full.searchParams.get('q') || '')
       .then((r) => { res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(r)); })
       .catch((e) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({error: e.message, live: false})); });
+  }
+  if (url === '/ytsearch') {
+    return ytSearch(full.searchParams.get('q') || '')
+      .then((r) => { res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}); res.end(JSON.stringify({items: r})); })
+      .catch((e) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({items: [], error: e.message})); });
   }
   if (url === '/ttroom') {
     const u = full.searchParams.get('u') || '';

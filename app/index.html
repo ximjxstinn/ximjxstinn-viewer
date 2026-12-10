@@ -94,6 +94,18 @@ dialog code{background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--t
 .plmsg .small{font-size:11px}
 .pl iframe{background:#000}
 .box.frame{padding:0;overflow:hidden}.box.frame iframe{width:100%;height:100%;border:0;display:block}
+#ytDlg{width:1000px;height:82vh;display:none;flex-direction:column}
+#ytDlg[open]{display:flex}
+#ytTop{display:flex;gap:8px;margin-bottom:12px}#ytQ{flex:1}
+#ytRes{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;align-content:start}
+.yc{cursor:pointer;border-radius:8px;padding:6px;background:var(--bg3)}
+.yc:hover{outline:2px solid var(--acc)}
+.yc .im{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}
+.yc img{width:100%;height:100%;object-fit:cover;display:block}
+.yc .bd{position:absolute;right:4px;bottom:4px;background:#000c;color:#fff;font-size:11px;padding:0 4px;border-radius:3px}
+.yc .bd.lv{background:#e00;font-weight:700}
+.yc .tt{font-weight:600;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yc .cn{color:var(--mut);font-size:12px}
 #upd{display:none;position:fixed;top:52px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:8px 14px;border-radius:8px;z-index:8;box-shadow:0 4px 20px #000c;align-items:center;gap:10px}
 #upd button{background:#fff;color:var(--acc);border:0;font-weight:600}
 .ch button{display:none}
@@ -115,6 +127,8 @@ dialog code{background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--t
     <div class="sp"></div>
     <div id="st"><i></i><span>Chat getrennt</span></div>
     <div id="user"></div>
+    <button id="ytBtn" title="YouTube durchsuchen">🔍 YouTube</button>
+    <button id="ttBtn" title="TikTok For You Page in eigenem Fenster">♪ TikTok</button>
     <button id="plLoginBtn" title="Im Twitch-Player anmelden (Kanalpunkte, kein Anmelde-Hinweis mehr)">Player-Login</button>
     <button id="setBtn" title="Einstellungen">⚙</button>
   </header>
@@ -161,6 +175,10 @@ dialog code{background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--t
     <button class="pri" id="setSave">Speichern</button>
   </div>
 </dialog>
+<dialog id="ytDlg">
+  <form id="ytTop"><input id="ytQ" placeholder="YouTube durchsuchen …" autocomplete="off"><button class="pri">Suchen</button><button type="button" id="ytOpen" title="youtube.com im eigenen Fenster (zum Anmelden)">YouTube öffnen / Anmelden</button><button type="button" id="ytClose">✕</button></form>
+  <div id="ytRes"><div class="hint">Suchbegriff eingeben – ein Klick auf ein Video öffnet es hier in der App.</div></div>
+</dialog>
 <div id="toast"></div>
 <div id="upd"><span id="updTxt"></span><button id="updBtn">Jetzt neu laden</button></div>
 
@@ -194,7 +212,8 @@ function toast(t) {
 const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'K' : String(n);
 const getCh = n => S.channels.find(c => c.name === n);
 const platOf = n => n.startsWith('yt:') ? 'yt' : n.startsWith('tt:') ? 'tt' : 'twitch';
-const label = n => platOf(n) === 'twitch' ? n : n.slice(3).replace(/^v=/, 'Video ').replace(/^(?!@|Video )/, platOf(n) === 'tt' ? '@' : '');
+const label = n => { const c = getCh(n); return c && c.title ? (c.title.length > 30 ? c.title.slice(0, 29) + '…' : c.title) : rawLabel(n); };
+const rawLabel = n => platOf(n) === 'twitch' ? n : n.slice(3).replace(/^v=/, 'Video ').replace(/^(?!@|Video )/, platOf(n) === 'tt' ? '@' : '');
 const PF = {twitch: 'T', yt: '▶', tt: '♪'};
 const twitchNames = () => S.channels.filter(c => platOf(c.name) === 'twitch').map(c => c.name);
 function parseInput(v, plat) {
@@ -917,6 +936,41 @@ function ttEvent(d) {
       break;
   }
 }
+
+/* ---------- YouTube-Suche & Fenster ---------- */
+function openWin(url, name, w, h) {
+  const x = window.open(url, name, `popup,width=${w},height=${h}`);
+  if (!x) toast('Fenster wurde blockiert – bitte nochmal klicken.'); else x.focus();
+}
+$('#ttBtn').onclick = () => openWin('https://www.tiktok.com/foryou', 'tiktok_fyp', 520, 920);
+$('#ytOpen').onclick = () => openWin('https://www.youtube.com', 'youtube_main', 1280, 820);
+$('#ytBtn').onclick = () => { $('#ytDlg').showModal(); $('#ytQ').focus(); };
+$('#ytClose').onclick = () => $('#ytDlg').close();
+$('#ytTop').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('#ytQ').value.trim(); if (!q) return;
+  const R = $('#ytRes'); R.innerHTML = '<div class="hint">Suche …</div>';
+  const r = await j('/ytsearch?q=' + encodeURIComponent(q));
+  R.innerHTML = '';
+  if (!r) { R.innerHTML = '<div class="hint">Suche nicht möglich – läuft der neue Server? (App einmal neu starten)</div>'; return; }
+  if (r.error || !r.items.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = r.error ? 'Fehler: ' + r.error : 'Nichts gefunden.'; R.append(h); return; }
+  for (const it of r.items) {
+    const c = document.createElement('div'); c.className = 'yc';
+    const im = document.createElement('div'); im.className = 'im';
+    if (it.thumb) { const i = new Image(); i.src = it.thumb; i.loading = 'lazy'; im.append(i); }
+    if (it.live || it.len) { const b = document.createElement('span'); b.className = 'bd' + (it.live ? ' lv' : ''); b.textContent = it.live ? 'LIVE' : it.len; im.append(b); }
+    const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = it.title;
+    const cn = document.createElement('div'); cn.className = 'cn'; cn.textContent = [it.channel, it.views].filter(Boolean).join(' · ');
+    c.append(im, tt, cn);
+    c.onclick = () => {
+      const key = 'yt:v=' + it.id;
+      addChannel(key);
+      const ch = getCh(key); if (ch) { ch.title = it.title; save(); renderAll(); setTab(key); }
+      $('#ytDlg').close();
+    };
+    R.append(c);
+  }
+};
 
 /* ---------- Twitch-Player-Login ---------- */
 function reloadTwitchPlayers() {
