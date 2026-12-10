@@ -957,7 +957,8 @@ $('#updBtn').onclick = () => location.reload();
 $('#verCheck').onclick = async () => {
   $('#verInfo').textContent = '(suche …)';
   const v = await checkVersion(true);
-  if (v && !v.updated && !v.error) toast('Du hast schon die neueste Version.');
+  if (!v) { $('#verInfo').textContent = '(alter Server – bitte komplettes Paket einmal neu installieren)'; toast('Der Updater fehlt noch: einmal alle Dateien aus der ZIP ersetzen (außer profil).'); return; }
+  if (!v.updated && !v.error) toast('Du hast schon die neueste Version.');
   if (v && v.error) toast('Update-Prüfung fehlgeschlagen: ' + v.error);
 };
 

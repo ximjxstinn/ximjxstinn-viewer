@@ -32,7 +32,7 @@ function get(url, headers, depth = 0) {
       const chunks = [];
       r.on('data', (d) => chunks.push(d));
       r.on('end', () => resolve(Buffer.concat(chunks)));
-    }).on('error', reject);
+    }).on('error', reject).setTimeout(20000, function () { this.destroy(new Error('Zeitüberschreitung')); });
   });
 }
 function localVersion() {
