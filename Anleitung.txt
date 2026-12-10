@@ -26,18 +26,21 @@ YOUTUBE
 - Zum Schreiben im YouTube-Chat einfach im Chat-Fenster bei YouTube anmelden.
 
 TIKTOK
-- TikTok erlaubt kein Einbetten. Mit dem Knopf öffnet sich das Live in einem eigenen
-  Fenster (mit Ton, TikTok-Login möglich) – dort zählst du als Zuschauer.
-- Der TikTok-Chat (inkl. Geschenke und Follows) läuft trotzdem in der App rechts
-  und auch im Tab "Alle". Beim ersten Start wird dafür einmal ein Modul installiert.
+- Plattform "TikTok" wählen oder tiktok.com/@name-Link einfügen.
+- Das Live läuft direkt in der App mit Bild und Ton.
+- Der TikTok-Chat (inkl. Geschenke, Follows, Zuschauerzahl) läuft rechts und im Tab "Alle".
+- Achtung: Das Video in der App zählt bei TikTok vermutlich NICHT als Zuschauer.
+  Willst du gezählt werden, oben in der Kachel auf ↗ klicken – dann öffnet sich
+  das Live in einem echten TikTok-Fenster (mit deinem TikTok-Login).
 
 ALS ZUSCHAUER GEZÄHLT?
 - Die Streams laufen über den offiziellen Twitch-Player (wie auf twitch.tv).
   Solange ein Stream läuft, wirst du dort normalerweise als Zuschauer gezählt –
   genau wie beim normalen Zuschauen. Nur-Chat-Kanäle (■) zählen NICHT,
   genau wie bei Chatterino.
-- Wenn du im Player selbst eingeloggt sein willst (z. B. für Kanalpunkte),
-  im Player oben "Anmelden" benutzen – das bleibt im App-Profil gespeichert.
+- Oben auf "Player-Login" klicken und einmal bei Twitch anmelden. Dann verschwindet
+  der Anmelde-Hinweis im Player, du sammelst Kanalpunkte, und es bleibt gespeichert.
+  (Geht auch später unter ⚙ -> "Im Twitch-Player anmelden".)
 
 SCHREIBEN IM CHAT / LIVE-ANZEIGE (optional)
 - Lesen geht ohne Login. Zum Schreiben einmalig:

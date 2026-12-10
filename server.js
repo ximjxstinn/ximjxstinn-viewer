@@ -144,6 +144,66 @@ function ttStream(req, res, users) {
   });
 }
 
+/* ---------- TikTok: Live-Video direkt in der App ---------- */
+function findUrl(o, re, depth = 0) {
+  if (!o || depth > 10) return null;
+  if (typeof o === 'string') {
+    if (/^https?:\/\//.test(o) && re.test(o)) return o;
+    if (o[0] === '{' && o.includes('http')) { try { return findUrl(JSON.parse(o), re, depth + 1); } catch (e) {} }
+    return null;
+  }
+  if (typeof o === 'object') for (const k of Object.keys(o)) { const r = findUrl(o[k], re, depth + 1); if (r) return r; }
+  return null;
+}
+async function ttRoom(u) {
+  if (!TT) throw new Error('TikTok-Modul fehlt – App schließen und Start.vbs neu starten');
+  const c = TT.TikTokLiveConnection ? new TT.TikTokLiveConnection(u) : new TT.WebcastPushConnection(u);
+  let info = null, lastErr = null;
+  for (const fn of ['fetchRoomInfo', 'getRoomInfo']) {
+    if (typeof c[fn] !== 'function') continue;
+    try { info = await c[fn](); if (info) break; } catch (e) { lastErr = e; }
+  }
+  if (!info) throw lastErr || new Error('keine Live-Daten');
+  const d = info.data && !info.stream_url ? info.data : info;
+  const hls = findUrl(d, /\.m3u8/i);
+  const status = d.status;
+  return {live: !!hls && status !== 4, hls, title: d.title || ''};
+}
+const TT_HOST = /(^|\.)(tiktokcdn(-[a-z]+)?\.com|tiktokv\.com|tiktok\.com|ttlivecdn\.com|byteoversea\.com|tiktokcdn-eu\.com|tiktokcdn-us\.com)$/i;
+const proxUrl = (x) => '/ttp?url=' + encodeURIComponent(x.toString());
+function ttProxy(req, res, target, depth = 0) {
+  let u;
+  try { u = new URL(target); } catch (e) { res.writeHead(400); return res.end(); }
+  if (!/^https?:$/.test(u.protocol) || !TT_HOST.test(u.hostname) || depth > 4) { res.writeHead(403); return res.end(); }
+  const mod = u.protocol === 'https:' ? https : http;
+  const up = mod.get(u, {headers: {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Referer': 'https://www.tiktok.com/'}}, (r) => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+      r.resume();
+      return ttProxy(req, res, new URL(r.headers.location, u).toString(), depth + 1);
+    }
+    const isList = /\.m3u8/i.test(u.pathname) || /mpegurl/i.test(r.headers['content-type'] || '');
+    if (isList) {
+      let b = ''; r.setEncoding('utf8');
+      r.on('data', (x) => b += x);
+      r.on('end', () => {
+        const out = b.split('\n').map((l) => {
+          const t = l.trim();
+          if (!t) return l;
+          if (t[0] === '#') return l.replace(/URI="([^"]+)"/g, (m, x) => 'URI="' + proxUrl(new URL(x, u)) + '"');
+          return proxUrl(new URL(t, u));
+        }).join('\n');
+        res.writeHead(r.statusCode, {'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-cache'});
+        res.end(out);
+      });
+    } else {
+      res.writeHead(r.statusCode, {'Content-Type': r.headers['content-type'] || 'application/octet-stream'});
+      r.pipe(res);
+    }
+  });
+  up.on('error', () => { try { res.writeHead(502); res.end(); } catch (e) {} });
+  req.on('close', () => up.destroy());
+}
+
 let lastPing = Date.now();
 let seenPing = false;
 
@@ -155,6 +215,14 @@ function handler(req, res) {
       .then((r) => { res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(r)); })
       .catch((e) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({error: e.message, live: false})); });
   }
+  if (url === '/ttroom') {
+    const u = full.searchParams.get('u') || '';
+    if (!/^[\w.]{1,30}$/.test(u)) { res.writeHead(400); return res.end(); }
+    return ttRoom(u)
+      .then((r) => { res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(r)); })
+      .catch((e) => { res.writeHead(200, {'Content-Type': 'application/json'}); res.end(JSON.stringify({live: false, error: String((e && e.message) || e).slice(0, 150)})); });
+  }
+  if (url === '/ttp') return ttProxy(req, res, full.searchParams.get('url') || '');
   if (url === '/tt') {
     const users = (full.searchParams.get('u') || '').split(',').filter((x) => /^[\w.]{1,30}$/.test(x)).slice(0, 20);
     return ttStream(req, res, users);

@@ -5,6 +5,7 @@
 <title>xImJxstinn Viewer</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="https://player.twitch.tv/js/embed/v1.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js"></script>
 <style>
 :root{--bg:#0e0e10;--bg2:#18181b;--bg3:#1f1f23;--line:#2a2a2f;--txt:#efeff1;--mut:#adadb8;--acc:#9147ff;--acc2:#772ce8;--live:#eb0400;--chatw:380px}
 *{box-sizing:border-box}
@@ -114,6 +115,7 @@ dialog code{background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--t
     <div class="sp"></div>
     <div id="st"><i></i><span>Chat getrennt</span></div>
     <div id="user"></div>
+    <button id="plLoginBtn" title="Im Twitch-Player anmelden (Kanalpunkte, kein Anmelde-Hinweis mehr)">Player-Login</button>
     <button id="setBtn" title="Einstellungen">⚙</button>
   </header>
   <div id="body">
@@ -151,6 +153,8 @@ dialog code{background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--t
   <label>Twitch Client-ID</label>
   <input type="text" id="cidInput" placeholder="z. B. abc123…">
   <label><input type="checkbox" id="tsInput"> Uhrzeit vor Chatnachrichten anzeigen</label>
+  <label>Twitch-Player</label>
+  <div style="display:flex;gap:8px;align-items:center"><button id="plLogin2">Im Twitch-Player anmelden</button><span style="color:var(--mut);font-size:12px">einmalig – damit verschwindet der Anmelde-Hinweis und du sammelst Kanalpunkte</span></div>
   <div id="verLine">Version <b id="verNum">–</b> <span id="verInfo"></span><span class="sp"></span><button id="verCheck">Nach Updates suchen</button></div>
   <div class="row">
     <button id="setClose">Schließen</button>
@@ -402,8 +406,13 @@ function createPlayer(n) {
     p = {setVolume: v => ytCmd(n, 'setVolume', [Math.round(v * 100)]), setMuted: m => ytCmd(n, m ? 'mute' : 'unMute'), pause() {}};
     t.querySelector('.pl').innerHTML = '<div class="plmsg">Suche YouTube-Livestream …</div>';
   } else if (plat === 'tt') {
-    t.querySelector('[data-a=m]').style.display = 'none'; rg.style.display = 'none';
-    t.querySelector('.pl').innerHTML = `<div class="plmsg"><div>TikTok-Lives lassen sich leider nicht direkt einbetten.</div><button class="pri" data-a="open">▶ TikTok-Live im eigenen Fenster öffnen</button><div class="small">Dort läuft es mit Ton und deinem TikTok-Login – und du zählst als Zuschauer.<br>Den Chat siehst du trotzdem hier rechts.</div></div>`;
+    p = {v: null, hls: null,
+      setVolume(v) { if (this.v) this.v.volume = v; },
+      setMuted(m) { if (this.v) this.v.muted = m; },
+      pause() { if (this.hls) { this.hls.destroy(); this.hls = null; } if (this.v) { this.v.pause(); this.v.removeAttribute('src'); } }};
+    const ob = document.createElement('button'); ob.dataset.a = 'open'; ob.textContent = '↗'; ob.title = 'Im TikTok-Fenster öffnen (dort zählst du als TikTok-Zuschauer)';
+    t.querySelector('[data-a=f]').before(ob);
+    t.querySelector('.pl').innerHTML = '<div class="plmsg">Suche TikTok-Live …</div>';
   } else if (window.Twitch && Twitch.Player) {
     p = new Twitch.Player('pl-' + n, {channel: n, width: '100%', height: '100%', parent: [location.hostname], autoplay: true, muted: c.muted});
     p.addEventListener(Twitch.Player.READY, () => applyAudio(n));
@@ -426,6 +435,7 @@ function createPlayer(n) {
   };
   players[n] = {player: p, tile: t, setMb};
   if (plat === 'yt') { if (ytInfo[n] && ytInfo[n].live) ytLoad(n); else resolveYt(n); }
+  if (plat === 'tt') ttLoad(n);
 }
 function applyAudio(n) {
   const c = getCh(n), p = players[n]; if (!c || !p || !p.player) return;
@@ -457,6 +467,7 @@ function setMute(n, val) {
 }
 function destroyPlayer(n) {
   const p = players[n]; if (!p) return;
+  clearTimeout(p.ttTimer);
   try { p.player && p.player.pause(); } catch (e) {}
   p.tile.remove(); delete players[n];
 }
@@ -829,6 +840,46 @@ const ttLastErr = {};
 function openTikTok(n) {
   window.open('https://www.tiktok.com/@' + n.slice(3) + '/live', 'tt_' + n.slice(3), 'popup,width=500,height=880');
 }
+function ttMsg(pl, text, small) {
+  pl.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'plmsg';
+  const a = document.createElement('div'); a.textContent = text; d.append(a);
+  if (small) { const b = document.createElement('div'); b.className = 'small'; b.textContent = small; d.append(b); }
+  const btn = document.createElement('button'); btn.dataset.a = 'open'; btn.textContent = 'TikTok-Seite öffnen'; d.append(btn);
+  pl.append(d);
+}
+async function ttLoad(n) {
+  const p = players[n]; if (!p) return;
+  clearTimeout(p.ttTimer);
+  const r = await j('/ttroom?u=' + encodeURIComponent(n.slice(3)));
+  if (players[n] !== p) return;
+  const pl = p.tile.querySelector('.pl');
+  if (!r || !r.live || !r.hls) {
+    p.player.pause();
+    ttMsg(pl, r && r.error ? 'TikTok: ' + r.error : 'Gerade nicht live auf TikTok.', 'Ich schaue jede Minute nach.');
+    p.ttTimer = setTimeout(() => ttLoad(n), 60000);
+    return;
+  }
+  p.player.pause();
+  pl.innerHTML = '';
+  const v = document.createElement('video');
+  v.autoplay = true; v.playsInline = true;
+  v.style.cssText = 'width:100%;height:100%;background:#000;object-fit:contain;display:block';
+  pl.append(v);
+  p.player.v = v;
+  const c = getCh(n); v.volume = c.vol; v.muted = c.muted;
+  const src = '/ttp?url=' + encodeURIComponent(r.hls);
+  const retry = () => { p.player.pause(); ttMsg(pl, 'Verbindung zum TikTok-Live verloren …', 'Neuer Versuch gleich.'); p.ttTimer = setTimeout(() => ttLoad(n), 15000); };
+  if (window.Hls && Hls.isSupported()) {
+    const h = new Hls({liveSyncDurationCount: 3, enableWorker: true});
+    p.player.hls = h;
+    h.loadSource(src); h.attachMedia(v);
+    h.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) retry(); });
+  } else v.src = src;
+  v.onended = retry;
+  v.play().catch(() => {});
+  if (r.title) { live[n] = Object.assign(live[n] || {viewers: null, game: 'TikTok'}, {title: r.title}); updateTileMeta(); }
+}
 function syncTikTok() {
   const list = S.channels.filter(c => platOf(c.name) === 'tt').map(c => c.name.slice(3)).sort().join(',');
   if (list === ttList) return;
@@ -866,6 +917,24 @@ function ttEvent(d) {
       break;
   }
 }
+
+/* ---------- Twitch-Player-Login ---------- */
+function reloadTwitchPlayers() {
+  for (const n of Object.keys(players)) if (platOf(n) === 'twitch') destroyPlayer(n);
+  renderGrid();
+}
+function playerLogin() {
+  const w = window.open('https://www.twitch.tv/login', 'twitch_login', 'popup,width=520,height=780');
+  if (!w) { toast('Fenster wurde blockiert – bitte nochmal klicken.'); return; }
+  toast('Melde dich im neuen Fenster bei Twitch an und schließ es danach.');
+  const t = setInterval(() => {
+    if (w.closed) { clearInterval(t); S.playerLogin = true; save(); updPlBtn(); reloadTwitchPlayers(); toast('Streams neu geladen.'); }
+  }, 1000);
+}
+function updPlBtn() { $('#plLoginBtn').style.display = S.playerLogin ? 'none' : ''; }
+$('#plLoginBtn').onclick = playerLogin;
+$('#plLogin2').onclick = () => { $('#setDlg').close(); playerLogin(); };
+updPlBtn();
 
 /* ---------- Updates ---------- */
 let updShown = false;
